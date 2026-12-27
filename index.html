@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CinePro — kino katalogi, tavsiflar va treylerlar</title>
+<meta name="description" content="CinePro: kinolar haqida tavsiflar, janrlar va rasmiy treylerlar.">
+<style>
+body{margin:0;background:#0d0d0f;color:#eee;font-family:system-ui,sans-serif}
+header,main,footer{max-width:960px;margin:auto;padding:16px}
+h1{color:#e50914;margin:0 0 12px}
+input,select{padding:10px;border-radius:8px;border:1px solid #333;background:#1a1a1e;color:#eee;margin:0 8px 8px 0}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.card{background:#1a1a1e;border-radius:10px;overflow:hidden}
+.poster{height:240px;display:flex;align-items:center;justify-content:center;font-size:64px;background:linear-gradient(160deg,#3a0005,#111)}
+.info{padding:12px}.info h2{font-size:17px;margin:0 0 6px}.info p{font-size:14px;color:#aaa}
+a{color:#ff4d55}footer{color:#777;font-size:13px}
+.hero{background:linear-gradient(120deg,#5a0009,#141416);border-radius:14px;padding:32px 24px;margin-bottom:16px}
+.hero h2{margin:0 0 8px;font-size:28px}
+button{padding:9px 14px;border:0;border-radius:8px;background:#e50914;color:#fff;cursor:pointer;margin:0 6px 6px 0}
+button.alt{background:#2c2c32}
+dialog{background:#1a1a1e;color:#eee;border:1px solid #333;border-radius:14px;width:min(720px,92vw);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:8px}
+/* Liquid glass */
+body{min-height:100vh;background:radial-gradient(circle at 15% 20%,rgba(120,40,60,.45) 0,transparent 45%),radial-gradient(circle at 85% 40%,rgba(60,50,120,.4) 0,transparent 45%),radial-gradient(circle at 40% 85%,rgba(30,80,120,.35) 0,transparent 45%),#0d0d0f;background-attachment:fixed}
+header{position:sticky;top:12px;z-index:5;margin-top:12px;border-radius:28px}
+header,.card,input,select{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(14px) saturate(120%);backdrop-filter:blur(14px) saturate(120%);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),0 8px 32px rgba(0,0,0,.3)}
+h1{color:#fff}
+input,select{border-radius:999px;padding:10px 16px}
+option{background:#1a1a1e}
+.card{border-radius:24px;transition:transform .25s}
+.card:hover{transform:translateY(-6px) scale(1.02)}
+.poster{background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.02))}
+.info p{color:#ddd}
+a{color:#fff}
+footer{color:#ccc}
+</style>
+</head>
+<body>
+<header>
+<h1>CinePro</h1>
+<input id="q" type="search" placeholder="Kino qidirish..." aria-label="Kino qidirish">
+<select id="g" aria-label="Janr"><option value="">Barcha janrlar</option></select>
+</header>
+<main>
+<section class="hero"><h2>Bugun nima ko'ramiz?</h2><p>Kinoni tanlang, tavsifini o'qing va sevimlilarga qo'shing.</p><button id="rand">Tasodifiy kino</button><button id="favBtn" class="alt" aria-pressed="false">❤ Sevimlilar</button></section>
+<div id="list"></div></main>
+<dialog id="dlg"></dialog>
+<footer>Namuna versiya. Ochiq litsenziyali qisqa filmlar: © Blender Foundation (CC BY).</footer>
+<script>
+// O'z kinolaringizni shu ro'yxatga qo'shing. yt: YouTube video ID (faqat ruxsat etilgan video yoki rasmiy treyler)
+const movies=[
+{name:"Odisseya",genre:"Sarguzasht",year:2026,icon:"⛵",text:"Kristofer Nolan filmi: Odissey Troya urushidan so'ng uyiga qaytish uchun xatarli safarga chiqadi.",trailer:"https://www.nbcuniversal.com/article/christopher-nolans-odyssey-unveils-new-trailer-first-film-shot-entirely-imax-cameras"},
+{name:"O'rgimchak odam: Yangi kun",genre:"Superqahramon",year:2026,icon:"🕷️",text:"Piter Parker hayotining yangi bosqichida g'alati jinoyatlar va kuchli dushmanga duch keladi.",trailer:"https://marvel.com/articles/movies/spider-man-brand-new-day-full-official-trailer-july-2026"},
+{name:"Resident Evil",genre:"Qo'rqinchli",year:2026,icon:"🧟",text:"Oddiy kuryer virus tarqalgan tunda tirik qolish uchun kurashadi.",trailer:"https://www.youtube.com/results?search_query=Resident+Evil+2026+official+trailer"},
+{name:"Obsessiya",genre:"Qo'rqinchli",year:2026,icon:"🕯️",text:"Yigit sevgan qizi uni sevishini tilaydi, ammo tilak dahshatga aylanadi.",trailer:"https://www.youtube.com/results?search_query=Obsession+2026+movie+official+trailer"},
+{name:"Qasoskorlar: Doomsday",genre:"Superqahramon",year:2026,icon:"🛡️",text:"Qahramonlar Doktor Dum tahdidiga qarshi birlashadi.",trailer:"https://www.youtube.com/results?search_query=Avengers+Doomsday+official+trailer"},
+{name:"Qasoskorlar: Intiho",genre:"Superqahramon",year:2019,icon:"♾️",text:"Tirik qolgan qasoskorlar Tanos qilgan ishni ortga qaytarishga urinadi.",trailer:"https://www.youtube.com/results?search_query=Avengers+Endgame+official+trailer"},
+{name:"Temir odam",genre:"Superqahramon",year:2008,icon:"🤖",text:"Toni Stark asirlikdan qutulish uchun zirhli kostyum yasaydi.",trailer:"https://www.youtube.com/results?search_query=Iron+Man+2008+official+trailer"},
+{name:"Temir odam 2",genre:"Superqahramon",year:2010,icon:"🤖",text:"Stark sog'lig'i va yangi raqibi bilan bir vaqtda kurashadi.",trailer:"https://www.youtube.com/results?search_query=Iron+Man+2+official+trailer"},
+{name:"Temir odam 3",genre:"Superqahramon",year:2013,icon:"🤖",text:"Uyidan ayrilgan Toni o'z kuchini kostyumsiz sinab ko'radi.",trailer:"https://www.youtube.com/results?search_query=Iron+Man+3+official+trailer"},
+{name:"Kapitan Amerika: Birinchi qasoskor",genre:"Superqahramon",year:2011,icon:"⭐",text:"Kuchsiz yigit Stiv Rojers super askarga aylanadi.",trailer:"https://www.youtube.com/results?search_query=Captain+America+The+First+Avenger+official+trailer"},
+{name:"Kapitan Marvel",genre:"Superqahramon",year:2019,icon:"✨",text:"Kerol Denvers o'z o'tmishi va haqiqiy kuchini kashf etadi.",trailer:"https://www.youtube.com/results?search_query=Captain+Marvel+2019+official+trailer"},
+{name:"Loki (serial)",genre:"Serial",year:2021,icon:"🐍",text:"Loki vaqtni nazorat qiluvchi tashkilot qo'liga tushadi.",trailer:"https://www.youtube.com/results?search_query=Loki+series+Marvel+official+trailer"},
+{name:"Ajoyib Xalk",genre:"Superqahramon",year:2008,icon:"💪",text:"Bryus Banner g'azablanganda chiqadigan maxluqdan qutulish yo'lini izlaydi.",trailer:"https://www.youtube.com/results?search_query=The+Incredible+Hulk+2008+official+trailer"},
+{name:"O'rgimchak odam (Tobey Maguire)",genre:"Superqahramon",year:2002,icon:"🕸️",text:"Piter Parker o'rgimchak chaqqanidan so'ng g'ayrioddiy kuchga ega bo'ladi.",trailer:"https://www.youtube.com/results?search_query=Spider-Man+2002+official+trailer"},
+{name:"O'rgimchak odam 2 (Tobey Maguire)",genre:"Superqahramon",year:2004,icon:"🕸️",text:"Piter shaxsiy hayoti va qahramonlik orasida qiynaladi.",trailer:"https://www.youtube.com/results?search_query=Spider-Man+2+2004+official+trailer"},
+{name:"O'rgimchak odam 3 (Tobey Maguire)",genre:"Superqahramon",year:2007,icon:"🕸️",text:"Qora simbiot Piterning fe'lini o'zgartira boshlaydi.",trailer:"https://www.youtube.com/results?search_query=Spider-Man+3+2007+official+trailer"},
+{name:"Ajoyib O'rgimchak odam (Andrew Garfield)",genre:"Superqahramon",year:2012,icon:"🕷️",text:"Piter ota-onasining siri ortidan tushib, yangi dushmanga duch keladi.",trailer:"https://www.youtube.com/results?search_query=The+Amazing+Spider-Man+2012+official+trailer"},
+{name:"Ajoyib O'rgimchak odam 2 (Andrew Garfield)",genre:"Superqahramon",year:2014,icon:"⚡",text:"Piter Elektroga qarshi chiqadi va og'ir yo'qotishni boshdan kechiradi.",trailer:"https://www.youtube.com/results?search_query=The+Amazing+Spider-Man+2+official+trailer"}
+];
+const $=id=>document.getElementById(id);
+const q=$("q"),g=$("g"),list=$("list"),dlg=$("dlg");
+let favs=[],onlyFav=false;
+try{favs=JSON.parse(localStorage.getItem("favs"))||[]}catch(e){}
+[...new Set(movies.map(m=>m.genre))].forEach(x=>g.add(new Option(x,x)));
+function show(){
+const r=movies.filter(m=>m.name.toLowerCase().includes(q.value.toLowerCase())&&(!g.value||m.genre===g.value)&&(!onlyFav||favs.includes(m.name)));
+list.innerHTML=r.map(m=>`<article class="card"><div class="poster">${m.icon}</div><div class="info"><h2>${m.name}</h2><p>${m.genre} · ${m.year}</p><button data-open="${movies.indexOf(m)}">Batafsil</button><button class="alt" data-fav="${movies.indexOf(m)}" aria-label="Sevimlilarga qo'shish">${favs.includes(m.name)?"❤":"♡"}</button></div></article>`).join("")||"<p>Hech narsa topilmadi.</p>";
+}
+function openMovie(m){
+dlg.innerHTML=`<h2>${m.icon} ${m.name}</h2><p>${m.genre} · ${m.year}</p><p>${m.text}</p>${m.yt?`<iframe src="https://www.youtube-nocookie.com/embed/${m.yt}" title="${m.name}" allow="fullscreen; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>`:"<p>Video hali qo'shilmagan.</p>"}<p><button id="close">Yopish</button></p>`;
+dlg.showModal();$("close").onclick=()=>dlg.close();
+}
+dlg.onclose=()=>dlg.innerHTML="";
+list.onclick=e=>{
+const d=e.target.dataset;
+if(d.open!==undefined)openMovie(movies[d.open]);
+if(d.fav!==undefined){const n=movies[d.fav].name;favs=favs.includes(n)?favs.filter(x=>x!==n):[...favs,n];try{localStorage.setItem("favs",JSON.stringify(favs))}catch(e){}show();}
+};
+$("rand").onclick=()=>openMovie(movies[Math.floor(Math.random()*movies.length)]);
+$("favBtn").onclick=()=>{onlyFav=!onlyFav;$("favBtn").setAttribute("aria-pressed",onlyFav);$("favBtn").textContent=onlyFav?"Barcha kinolar":"❤ Sevimlilar";show();};
+q.oninput=g.onchange=show;show();
+</script>
+</body>
+</html>
